@@ -61,6 +61,13 @@ internal static class LanguageChecks
             check(sink.Interrupt && sink.Last.Contains(table["speech"]["Story"]) &&
                 !sink.Last.Contains("Fire Cavern") && sink.Last.EndsWith("12. “Story.”") &&
                 catalog.Translate("Speech language") != "Speech language", lang + " navigation and quoted dialogue");
+            check(catalog.Translate("Places") == table["speech"]["Places"] &&
+                catalog.Translate("Junk shop. Next exit. Hotel street, 2.") ==
+                    table["speech"]["Junk shop"] + ". " + table["speech"]["Next exit"] + ". " +
+                    table["speech"]["Hotel street"] + ", 2." &&
+                catalog.Translate("Read the student ID. Sword.") ==
+                    table["speech"]["Read the student ID"] + ". " + table["speech"]["Sword"] + ".",
+                lang + " Deling City, numbered directions and the sword");
             check(new[]{"Old key","Red switch","Blue switch","Middle hatch lever","Left hatch lever",
                     "Right hatch lever","Boulder"}.All(label =>
                     catalog.Translate("Optional. "+label+".")==table["speech"]["Optional"]+". "+table["speech"][label]+".") &&

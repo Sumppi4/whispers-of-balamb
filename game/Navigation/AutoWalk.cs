@@ -244,7 +244,7 @@ internal sealed class AutoWalk
         var toward = route[leg];
         double gap = player.PlanarDistance(toward);
         int retry = 0;
-        if (frame.Id is 241 or 242 or 243 && frame.StoryProgress == 145)
+        if (frame.Id is 741 or 742 || frame.Id is 241 or 242 or 243 && frame.StoryProgress == 145)
         {
             if (!lastStep.HasValue || player.PlanarDistance(lastStep.Value) > 12)
             {
@@ -255,7 +255,7 @@ internal sealed class AutoWalk
             retry = (now - stillSince) switch { >= 450 and < 800 => 1, >= 950 and < 1300 => -1, _ => 0 };
         }
         int direction = gap > 1 ? FieldDirection(frame, target.Id, toward, gap, retry) : lastDirection;
-        if (target.Kind == CueKind.Exit && leg == route.Count - 1 && gap < 56)
+        if ((target.Kind == CueKind.Exit || target.CrossOnContact) && leg == route.Count - 1 && gap < 56)
         {
             // The last visible floor point can be several steps before the
             // actual line. Continue across the selected segment, never chase

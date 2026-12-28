@@ -36,6 +36,8 @@ internal sealed class FieldTarget
     internal int Script = -1;
     internal int Destination = -1;
     internal bool StoryOnly;
+    internal string Place;
+    internal bool CrossOnContact;
     internal bool InWorldCamera;
     internal FieldPoint? CuePoint;
 
@@ -79,6 +81,8 @@ internal sealed class FieldSnapshot
     internal bool CidGiftReceived;
     internal bool? TicketBought, ContactMet;
     internal int JuliaStep = -1;
+    internal int TombPassage = -1;
+    internal bool SwordRead;
     // A hidden runner never enters Targets. Only an existing selection can
     // use this identity to pause between laps without steering or pinging.
     internal int HiddenRunner = -1;
@@ -471,6 +475,9 @@ internal sealed partial class FieldReader
                 memory.Word(FieldSequenceProgress, out ushort trainStep)
                 ? trainStep : -1,
             TrainCrossed = field is 902 or 903 && CrossedEscortLine(field),
+            // The same five backgrounds are reused throughout the tomb.
+            TombPassage = stage == 352 && field is >= 783 and <= 787 &&
+                memory.Byte(StoryProgress + (486 - 256), out byte passage) ? passage : -1,
             JuliaStep = field == 738 && stage == 228 && memory.Byte(StoryProgress + (1025 - 256), out byte julia)
                 ? julia : -1,
             // bgsido_2, Cid's interaction 78 sets B460 bit zero after the presentation.
@@ -676,7 +683,7 @@ internal sealed partial class FieldReader
                     AddDarkroomPoint(index, offset, playerRadius, locks, reachable, targets);
                 // Even without a visible model, a solid actor can block
                 // the route to Elevator 1 or to the stairs behind the pub.
-                if (field is 371 or 897 && actors[offset + 0x24C] == 0)
+                if (field is 371 or 741 or 742 or 897 && actors[offset + 0x24C] == 0)
                 {
                     FieldPoint position = ActorPosition(offset);
                     int radius = HiddenObstacleRadius(field, Word(actors, offset + 0x178),
@@ -1355,6 +1362,7 @@ internal sealed partial class FieldReader
                     (721 or 722 or 723 or 724 or 726 or 728 or 729 or 744 or 751, 6) or (743, 8) or (761, 10) => "General Caraway",
                     (721 or 722 or 723 or 724 or 725 or 726, 3) => "Rinoa",
                     (756, 9) => point.Position.Y > 18000 ? "Bus attendant near the station" : "Bus attendant by the arch",
+                    (750, 6) when entity == 60 => "Car rental attendant",
                     (761, 9) when point.Position.PlanarDistance(new FieldPoint(1441, 474, 0)) <= 50 => "Mansion guard",
                     (772, 13) when entity == 101 => "Maintenance soldier in front",
                     (772 or 779, 13) when entity is 88 or 128 => "Maintenance soldier",
@@ -1505,6 +1513,10 @@ internal sealed partial class FieldReader
         // Allow both push radii on the approach from the north wall.
         int radius = (field, script, model) switch
         {
+            // Bus queues remain solid when the models disappear. They
+            // affect the path only, never the list of people or cues.
+            (741, 74 or 78 or 82 or 86 or 90 or 94, 7) or
+            (742, 74 or 78 or 82 or 86 or 90 or 94 or 98 or 102, 7) => combined / 2,
             (371, 81, 6) when position.Distance(new FieldPoint(-971, -3007, 0)) < 16 => combined / 2,
             (897, 80, 13) when position.Distance(new FieldPoint(-455, 474, 0)) < 2 => combined,
             _ => 0
@@ -2114,6 +2126,8 @@ internal sealed partial class FieldReader
                 waypoints = DeepSeaReturnWaypoints(field, player.Position);
             else if (field is 165 or 167 && approach.Position.Z <= 600)
                 waypoints = GardenHallStairWaypoints(player.Position, throughHall: true);
+            else if (field is 741 or 742)
+                waypoints = DelingNavigation.StreetTurns(field, destination, index, player.Position);
             else if ((field, destination) == (717, 736))
                 waypoints = HotelBarTurn(player.Position);
             else if ((field, destination, stage) == (893, 892, 270))
@@ -2514,7 +2528,14 @@ internal sealed partial class FieldReader
             // domt1_1 disables ordinary map jumps. Its active ljl line
             // branches to several versions of town in script 93. During
             // the evacuation the far end of the deck leads to Central Square.
-            if (DolletChase.BridgeDestination(field, entity, stage) is int square)
+            // Hotel street returns to different squares in Laguna's dream
+            // and in Squall's Deling City. All four lines share this branch.
+            if (field == 741 && entity is 190 or 198 or 206 or 214 && stage >= 233)
+            {
+                nextField = 758;
+                (label, kind) = ("Station road", CueKind.Exit);
+            }
+            else if (DolletChase.BridgeDestination(field, entity, stage) is int square)
             {
                 nextField = square;
                 (label, kind) = ("Central Square", CueKind.Exit);
@@ -2603,6 +2624,7 @@ internal sealed partial class FieldReader
                 // below Quistis before turning toward the end of the car.
                 (265, 110) when stage == 290 && player.Position.X < 30 && player.Position.Y < -300 =>
                     new[] { new FieldPoint(70, -360, 0) },
+                (742, 139 or 147) => DelingNavigation.ShopTurns(entity, player.Position),
                 (717, 178) when nextField == 736 => HotelBarTurn(player.Position),
                 (125, 93) => BalambHotelStreetWaypoints(player.Position, obstacles, towardHarbor: true),
                 (303, 52) when player.Position.X >= 1180 && player.Position.Y >= -360 =>
@@ -2615,7 +2637,8 @@ internal sealed partial class FieldReader
             bool courtPath = (field, entity) is (883, 63 or 71);
             int id = courtPath ? 500 : 500 + (int)index;
             var target = new FieldTarget(id, label ?? "Exit", kind, approach, distance,
-                waypoints: waypoints, gateA: a, gateB: b) { Script = entity, Destination = nextField, StoryOnly = storyOnly, CuePoint = visibleApproach };
+                waypoints: waypoints, gateA: a, gateB: b) { Script = entity, Destination = nextField, StoryOnly = storyOnly, CuePoint = visibleApproach,
+                CrossOnContact = field == 742 && entity is 139 or 147 };
             int previous = courtPath ? targets.FindIndex(item => item.Id == id) : -1;
             if (previous < 0) targets.Add(target);
             else if (player.Position.Distance(approach.Position) < player.Position.Distance(targets[previous].Location.Position))
@@ -2944,6 +2967,10 @@ internal sealed partial class FieldReader
     private static (string Label, CueKind Kind) DelingLine(ushort field, ushort entity, ushort story, byte sewerState,
         bool glassAvailable) => (field, entity) switch
     {
+        // glmall2, active shopline0 and shopline1. Script 7 on each
+        // opens MENUSHOP 35 (remodel) or 4 (supplies) on contact.
+        (742, 139) => ("Junk shop", CueKind.Object),
+        (742, 147) => ("Item shop", CueKind.Object),
         (721, 43) when story is > 376 and < 392 => ("Statue alcove", CueKind.Exit),
         (721, 59) when story is >= 382 and < 384 && glassAvailable => ("Glass case", CueKind.Object),
         (723, 98) when story == 364 => ("Sitting room door", CueKind.Exit),
@@ -3495,7 +3522,13 @@ internal sealed partial class FieldReader
         (736, 717) => "Hotel bar",
         (736, 737) => "Guest room",
         (737, 736) => "Hotel lobby",
+        (736, 741) or (742, 741) or (758, 741) => "Hotel street",
         (741, 736) => "Galbadia Hotel",
+        (741, 742) => "Shopping street",
+        (731 or 758 or 760, 756) => "Station square",
+        (756, 731) => "City gate",
+        (756, 758) => "Station road",
+        (756, 760) => "Car rental road",
         (757, 732) => "City gate",
         (757, 759) => "Main street",
         (742, 743) => "Presidential Residence",

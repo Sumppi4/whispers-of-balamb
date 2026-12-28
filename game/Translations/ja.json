@@ -1,5 +1,15 @@
 {
   "speech": {
+    "Places": "目的地",
+    "Next exit": "次の出口",
+    "Station square": "駅前広場",
+    "Station road": "駅前通り",
+    "Car rental road": "レンタカー店への道",
+    "Car rental attendant": "レンタカー店員",
+    "Find the student ID": "学籍番号を探す",
+    "Read the student ID": "学籍番号を読む",
+    "Return to Deling City": "デリングシティに戻る",
+    "Return to the entrance": "入口に戻る",
     "Optional": "任意",
     "Old key": "古い鍵",
     "Talk to Quistis again": "キスティスにもう一度話しかける",

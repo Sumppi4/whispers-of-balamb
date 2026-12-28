@@ -1,5 +1,15 @@
 {
   "speech": {
+    "Places": "Orte",
+    "Next exit": "Nächster Ausgang",
+    "Station square": "Bahnhofsplatz",
+    "Station road": "Bahnhofstraße",
+    "Car rental road": "Straße zur Autovermietung",
+    "Car rental attendant": "Mitarbeiter der Autovermietung",
+    "Find the student ID": "Finde die Schülernummer",
+    "Read the student ID": "Lies die Schülernummer",
+    "Return to Deling City": "Kehre nach Deling City zurück",
+    "Return to the entrance": "Kehre zum Eingang zurück",
     "Optional": "Optional",
     "Old key": "Alter Schlüssel",
     "Talk to Quistis again": "Sprich noch einmal mit Quistis",

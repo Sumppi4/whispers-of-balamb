@@ -23,19 +23,22 @@ internal sealed class GameNavigation
     private readonly DolletChase chase = new();
     private readonly NavigationKeys keyboard = new(KeyIsDown);
     private readonly HashSet<NavigationAction> loggedKeys = new();
-    private static readonly string[] Groups = { "All targets", "Exits", "People", "Objects", "Story", "Regions" };
+    private static readonly string[] Groups = { "All targets", "Exits", "People", "Objects", "Story", "Regions", "Places" };
     private const int StoryGroup = 4;
     internal const int RegionGroup = 5;
+    internal const int PlacesGroup = 6;
+    private string selectedPlace;
     private FieldTarget region;
     private uint regionMode;
 
     // Preserve Home / LT + Left from All for Story, in fields and on the map.
-    internal static int NextGroup(int current, bool previous, bool world)
+    internal static int NextGroup(int current, bool previous, bool world, bool city = false)
     {
-        if (world)
+        if (world || city)
         {
-            if (current == 3 && !previous || current == StoryGroup && previous) return RegionGroup;
-            if (current == RegionGroup) return previous ? 3 : StoryGroup;
+            int extra = world ? RegionGroup : PlacesGroup;
+            if (current == 3 && !previous || current == StoryGroup && previous) return extra;
+            if (current == extra) return previous ? 3 : StoryGroup;
         }
         return (current + StoryGroup + 1 + (previous ? -1 : 1)) % (StoryGroup + 1);
     }
@@ -50,7 +53,7 @@ internal sealed class GameNavigation
     private readonly Dictionary<int, long> due = new();
     private readonly HashSet<CueKind> logged = new();
     private int field = -1, loggedField = -1, selected = -1, group;
-    private int selectedStory = -1, selectedScript = -1;
+    private int selectedStory = -1, selectedScript = -1, selectedPassage = -1;
     private bool hasControl, guiding, routeBlocked, loggedPadOpen, loggedPadCommand;
     private bool announcedBell, announcedGalleryClock;
     private long beaconDue, galleryClockRetry;
@@ -245,6 +248,23 @@ internal sealed class GameNavigation
     private void Update(FieldSnapshot frame, long now, MenuSpeech menus, NavigationAction action)
     {
         if (field != frame.Id) EnterZone(frame.Id, now);
+        frame.SwordRead = menus?.SwordRead == true;
+        if (group == PlacesGroup)
+        {
+            if (!DelingNavigation.InCity(frame))
+            {
+                ResetSelection();
+                selectedPlace = null;
+                group = 0;
+            }
+            else if (selected < 0 && selectedPlace != null)
+            {
+                // Retain the destination across rooms, never the old steering.
+                var next = DelingNavigation.Place(frame, selectedPlace);
+                if (next != null) Select(frame, next);
+                else selectedPlace = null;
+            }
+        }
         if (loggedField != frame.Id)
         {
             loggedField = frame.Id;
@@ -253,6 +273,11 @@ internal sealed class GameNavigation
         // A conversation or crossing can advance the objective a few frames
         // before the engine changes rooms. Clear it without an erroneous
         // "target unavailable" announcement over the start of the new scene.
+        // The tomb writes B486 before fading out, even when the next
+        // junction reuses the current map. Stop on the accepted crossing.
+        if (selected is >= 500 and <= 503 && selectedPassage >= 0 &&
+            frame.TombPassage >= 0 && frame.TombPassage != selectedPassage)
+            ResetSelection();
         if (frame.TrainCrossed && selected == 500 && selectedScript == (frame.Id == 902 ? 99 : 83))
             ResetSelection();
         if (group == StoryGroup && selected >= 0 && selectedStory != frame.StoryProgress)
@@ -404,6 +429,12 @@ internal sealed class GameNavigation
         if (selected < 0) return null;
         if (group == RegionGroup)
             return region?.Id == selected && frame.Terrain?.RegionMode == regionMode ? region : null;
+        if (group == PlacesGroup)
+        {
+            var step = DelingNavigation.Place(frame, selectedPlace, selected);
+            return step?.Id == selected && step.Script == selectedScript &&
+                (follow == null || follow.Matches(frame, step)) ? step : null;
+        }
         var current = group == StoryGroup
             ? selectedStory == frame.StoryProgress
                 ? StoryNavigation.Targets(frame, selected).Find(t => t.Id == selected && t.Script == selectedScript)
@@ -417,8 +448,10 @@ internal sealed class GameNavigation
     {
         region = group == RegionGroup ? target : null;
         if (region != null) regionMode = frame.Terrain.RegionMode;
+        selectedPlace = target.Place;
         selected = target.Id;
         selectedStory = frame.StoryProgress;
+        selectedPassage = frame.TombPassage;
         selectedScript = target.Script;
         follow = target.Kind == CueKind.Person && target.ActorModel >= 0 && target.Script >= 0
             ? new ActorFollow(frame, target) : null;
@@ -426,6 +459,7 @@ internal sealed class GameNavigation
 
     internal static List<FieldTarget> Browse(FieldSnapshot frame, int category)
     {
+        if (category == PlacesGroup) return DelingNavigation.Places(frame);
         var choices = category == StoryGroup ? StoryNavigation.Targets(frame) :
             frame.Targets.Where(target => !target.StoryOnly && category switch
             {
@@ -508,7 +542,8 @@ internal sealed class GameNavigation
         }
         if (action is NavigationAction.PreviousCategory or NavigationAction.NextCategory)
         {
-            group = NextGroup(group, action == NavigationAction.PreviousCategory, frame.Terrain != null);
+            group = NextGroup(group, action == NavigationAction.PreviousCategory, frame.Terrain != null, DelingNavigation.InCity(frame));
+            selectedPlace = null;
             selected = -1;
             guiding = false;
             routeBlocked = false;
@@ -526,8 +561,8 @@ internal sealed class GameNavigation
             return;
         }
 
-        if (selected >= 0 && (action == NavigationAction.Guide || group == StoryGroup && action == NavigationAction.Toggle)
-            && (group is StoryGroup or RegionGroup || follow != null ? SelectedTarget(frame) == null : !frame.Targets.Exists(t => t.Id == selected)))
+        if (selected >= 0 && (action == NavigationAction.Guide || group is StoryGroup or PlacesGroup && action == NavigationAction.Toggle)
+            && (group is StoryGroup or RegionGroup or PlacesGroup || follow != null ? SelectedTarget(frame) == null : !frame.Targets.Exists(t => t.Id == selected)))
         {
             if (group != StoryGroup && guiding && frame.ContinuedBeacon?.Id == selected)
             {
@@ -556,8 +591,11 @@ internal sealed class GameNavigation
             var visible = Browse(frame, group);
             if (visible.Count > 0)
             {
-                int current = visible.FindIndex(target => target.Id == selected);
-                choice = visible[current < 0 ? 0 : (current + direction + visible.Count) % visible.Count];
+                int current = visible.FindIndex(target => group == PlacesGroup
+                    ? target.Place == selectedPlace : target.Id == selected);
+                choice = group == PlacesGroup && direction == 0 && selected >= 0
+                    ? SelectedTarget(frame)
+                    : visible[current < 0 ? 0 : (current + direction + visible.Count) % visible.Count];
             }
         }
         if (choice == null)
@@ -833,7 +871,7 @@ internal sealed class GameNavigation
             route.Add(towardChair);
         }
         else if (walking?.Pursuing != true && !ActorFollow.CardRunner(frame.Id, target.Script, target.ActorModel) &&
-            remaining <= (walking != null && target.InteractionDistance < 24 ? 14 : 3) && target.Kind != CueKind.Exit)
+            remaining <= (walking != null && target.InteractionDistance < 24 ? 14 : 3) && target.Kind != CueKind.Exit && !target.CrossOnContact)
         {
             Arrive(frame, target);
             return;

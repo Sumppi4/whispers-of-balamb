@@ -229,6 +229,11 @@ internal sealed class MenuSpeech
     private string spokenScanIntroduction;
     private long scanRetryAfter;
 
+    // The guard and the sword share story 352. The game sets no quest
+    // bit for reading the inscription, so remember only the visible message
+    // in this play session. Never inspect or store the generated answer.
+    internal bool SwordRead { get; private set; }
+
     internal bool NeedsFastPolling => trainPatrol.Monitoring || trainPatrol.ReadingCode || accessibility?.Available == true || gunblade.Pending || battleAction.NeedsFastPolling || rubyDuelFastPolling || flyingDuelFastPolling ||
         tradeFastPolling || readingRagnarokCaptions;
 
@@ -331,6 +336,13 @@ internal sealed class MenuSpeech
                 WorldMapLoop => windows.ReadWorldDialogue(),
                 _ => windows.Read(loop, pageIcons: loop == FieldLoop)
             };
+        if (loop is TitleLoop or StartupLoop ||
+            fieldActive && SwordRead && memory.Word(StoryProgress, out ushort chapter) && chapter != 352)
+            SwordRead = false;
+        if (fieldActive && field == 784 && focus is MenuFocus inscription &&
+            inscription.Owner is { State: 7 or 10, Module: 0x01d2b330 } &&
+            inscription.Text.Any(char.IsDigit) && FieldSurfaceActive(field))
+            SwordRead = true;
         bool delingBusField = fieldActive && field is 728 or 731 or 741 or 742 or 743 or 756 or 758 or 761;
         if (focus is MenuFocus dialogue && loop == FieldLoop && dialogue.Owner.State is 7 or 10)
             focus = (delingBusField ? DescribeDelingBusStop(dialogue) : null) ??
