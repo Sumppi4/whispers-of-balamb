@@ -18,7 +18,7 @@ internal static class NavigationSpeech
     internal static string Start(FieldSnapshot frame, FieldTarget target, bool controller = false)
     {
         // These Story labels are instructions, not destination names.
-        if (target.StoryOnly && frame.Id is 104 or 264 or 717 or 919)
+        if (target.StoryOnly && (target.ArrivalLabel != null || frame.Id is 104 or 264 or 717 or 919))
             return "Auto-walk. " + target.Label + ".";
         string action = (frame.Id, frame.StoryProgress, target.Label) switch
         {
@@ -50,7 +50,9 @@ internal static class NavigationSpeech
 
     internal static string Arrival(FieldSnapshot frame, FieldTarget target)
     {
-        string text = "Reached " + frame.SpokenLabel(target) + ".";
+        // A Story instruction can be a sentence. On arrival, use the
+        // actual person's or object's name for the interaction prompt.
+        string text = "Reached " + (target.ArrivalLabel ?? frame.SpokenLabel(target)) + ".";
         // The bed uses a KEYON field line instead of an actor talk radius.
         if (frame.Id == 241 && frame.StoryProgress == 145 && frame.DormitoryCostume is 0 or 1 &&
             target.Label == "Bed" && target.Kind == CueKind.Object)

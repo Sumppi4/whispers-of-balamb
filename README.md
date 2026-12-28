@@ -1,12 +1,12 @@
 # Whispers of Balamb
 
-Version 0.1.239 Beta adds screen reader support to **Final Fantasy VIII Remastered** on Windows and Linux through Steam Proton. Use the [Steam edition](https://store.steampowered.com/app/1026680/) in English, French, German, Italian or Spanish, build 8131267.
+Version 0.1.240 Beta adds screen reader support to **Final Fantasy VIII Remastered** on Windows and Linux through Steam Proton. Use the [Steam edition](https://store.steampowered.com/app/1026680/) in English, French, German, Italian or Spanish, build 8131267.
 
-[Download the Windows installer ZIP](https://github.com/buu420/whispers-of-balamb/releases/download/v0.1.239/WhispersOfBalamb-v0.1.239-beta-windows.zip) · [All downloads and checksums](https://github.com/buu420/whispers-of-balamb/releases/tag/v0.1.239) · [Report an issue](https://github.com/buu420/whispers-of-balamb/issues)
+[Download the Windows installer ZIP](https://github.com/buu420/whispers-of-balamb/releases/download/v0.1.240/WhispersOfBalamb-v0.1.240-beta-windows.zip) · [All downloads and checksums](https://github.com/buu420/whispers-of-balamb/releases/tag/v0.1.240) · [Report an issue](https://github.com/buu420/whispers-of-balamb/issues)
 
 ## Choose one installation method
 
-On Linux, follow the [Proton and Linda setup instructions](https://github.com/buu420/whispers-of-balamb/blob/v0.1.239/LINUX.md#install).
+On Linux, follow the [Proton and Linda setup instructions](https://github.com/buu420/whispers-of-balamb/blob/v0.1.240/LINUX.md#install).
 
 On Windows, close the game and its launcher. The game needs the [Windows x86 .NET 9 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/9.0) and the launcher needs .NET Framework 4.8. Choose **x86** even on a 64-bit PC. No separate installation of Reloaded II, Prism or narration is necessary.
 
@@ -28,10 +28,10 @@ Install through Accessibility Mod Manager for Linux 2.0.20 or newer. It selects 
 
 1. Start the game once from Steam and quit, so Proton creates its prefix. Close Steam if the manager asks.
 2. Set up Linda's services in the game's prefix once: `linda --setup-wine --wine-prefix "<Steam library>/steamapps/compatdata/1026680/pfx"`.
-3. In Steam, add Linda's variables in front of `%command%` in the game's launch options (see [Linux support](https://github.com/buu420/whispers-of-balamb/blob/v0.1.239/LINUX.md)). The manager keeps them when it adds its own launch text.
+3. In Steam, add Linda's variables in front of `%command%` in the game's launch options (see [Linux support](https://github.com/buu420/whispers-of-balamb/blob/v0.1.240/LINUX.md)). The manager keeps them when it adds its own launch text.
 4. In the manager, enable the buu420 catalog and Beta releases, find **Whispers of Balamb (Beta)** and choose Install. Start Linda, then the game from Steam.
 
-The manager removes the mod and its launch text when you uninstall. The original launcher is never changed. Requirements and what has been tested are in [Linux support](https://github.com/buu420/whispers-of-balamb/blob/v0.1.239/LINUX.md).
+The manager removes the mod and its launch text when you uninstall. The original launcher is never changed. Requirements and what has been tested are in [Linux support](https://github.com/buu420/whispers-of-balamb/blob/v0.1.240/LINUX.md).
 
 Setup checks the original game and launcher and stops on conflicting files. If another mod owns dinput8.dll, keep a backup and resolve the conflict first. The Japanese executable and the non-remastered PC edition are unsupported.
 
@@ -100,6 +100,18 @@ After the battle and party selection, follow **Story** back to Watts in the fron
 If a conversation interrupts the walk, select **Alley stairs** and start auto-walk again when it ends. Continue to the TV station walkway and approach the outdoor TV.
 
 For an optional stop, enter Timber Maniacs and take the **Side room** exit from reception. When the darkroom draw point has stock, select **Draw point** under **Objects**. Use the beacon or auto-walk, then press Confirm yourself. The game identifies the spell when you examine the point.
+
+**Leaving Timber**
+
+After the broadcast, follow **TV studio** until the scene changes. Retrace the walkway and alley through the pub to **Timber Maniacs street**. If the party stops to talk on **Alley stairs** or **Back alley**, select the route again after the conversation. Use **Residence** there. Upstairs, talk to Quistis twice. Then choose **Downstairs** and head for the street. After choosing your party, select the street again.
+
+Follow **Railway bridge** for the ticket scene, then **Railway walkway**, **Train platform** and **Train boarding**. Choose **Get on**. Choose **Train corridor** and then **Passenger car** to come back. This short trip unlocks Zell’s next dialogue. Talk to Zell and choose **Leave him alone** when you want to continue. On the world map, select **Yaulny Canyon forest**.
+
+**Laguna’s second dream**
+
+Choose **Story** again after battles and area changes. The first target is the way forward. At the excavation site, take **Ladder down** and follow the tunnel to the cave junction. Use **Rocky slope**, **Lit tunnel**, **Save point room** and **Cliff path**. Use the ladder controls yourself if the game pauses on a ladder. After the dream, select **Galbadia Garden** on the world map.
+
+For the optional route, cycle past the first target. Entries starting with **Optional** include detours. Follow the ramp to the hatch room, then use the lower tunnel and the ladder to approach the other side from the upper path. The old keys, hatch levers, detonator switches and boulder are offered where you can reach them. Choose what to do at each prompt. You can skip the detours and finish the dream.
 
 After the Dollet exam, follow **Story** to Seifer and then take the elevator to the second floor. Enter the second-floor hallway and wait there for the results. Talking to Zell is optional. After dismissal, you can speak to Cid before returning to the classroom hallway.
 

@@ -61,6 +61,11 @@ internal static class LanguageChecks
             check(sink.Interrupt && sink.Last.Contains(table["speech"]["Story"]) &&
                 !sink.Last.Contains("Fire Cavern") && sink.Last.EndsWith("12. “Story.”") &&
                 catalog.Translate("Speech language") != "Speech language", lang + " navigation and quoted dialogue");
+            check(new[]{"Old key","Red switch","Blue switch","Middle hatch lever","Left hatch lever",
+                    "Right hatch lever","Boulder"}.All(label =>
+                    catalog.Translate("Optional. "+label+".")==table["speech"]["Optional"]+". "+table["speech"][label]+".") &&
+                catalog.Translate("Talk to Quistis again.")==table["speech"]["Talk to Quistis again"]+".",
+                lang + " translated Centra options and the second conversation upstairs");
             check(catalog.Translate("Reached Draw point. Press Confirm.").Contains(table["speech"]["Press Confirm"]) &&
                 catalog.Translate("Reached Student. Press Confirm to talk.").Contains(table["speech"]["Press Confirm to talk"]),
                 lang + " speaks object and conversation prompts");

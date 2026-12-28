@@ -13,6 +13,134 @@ internal static class TimberChecks
             new() { Id=f, StoryProgress=stage, Targets=targets.ToList(), Player=pos };
         FieldTarget Next(FieldSnapshot room) => GameNavigation.Browse(room,4).SingleOrDefault();
 
+        // Play back the return from the studio with the station open on
+        // the map but the actual boarding line still off.
+        foreach (var (field,stage,seq,dest) in new[] {
+            (913,280,184,914), (927,285,184,926), (926,285,184,898),
+            (898,285,190,897), (897,285,192,912), (912,285,192,922),
+            (922,285,194,921), (921,285,196,920), (920,285,198,910),
+            (910,285,198,911), (911,285,200,910), (910,285,200,920),
+            (910,285,202,920), (920,285,204,921), (921,285,206,923),
+            (923,285,206,924), (924,285,198,923), (923,285,198,921),
+            (909,285,198,923), (908,285,198,920) })
+        {
+            var correct = Exit(dest);
+            var room = Room(field,stage,Exit(999),correct,Person("Quistis",38));
+            room.TrainStep = seq;
+            check(Next(room) == correct, $"Studio return {field} at {seq} leads to {dest}");
+        }
+        var upstairs = Room(911,285,Exit(910),Person("Quistis",38),Person("Rinoa",28));
+        upstairs.TrainStep = 198;
+        upstairs.ResidenceTalk = 0;
+        check(Next(upstairs)?.Label == "Quistis","The first upstairs conversation");
+        upstairs.ResidenceTalk = 1;
+        upstairs.Targets[1].CanConfirm = true;
+        check(NavigationSpeech.Start(upstairs,Next(upstairs))=="Auto-walk. Talk to Quistis again." &&
+            NavigationSpeech.Arrival(upstairs,Next(upstairs))=="Reached Quistis. Press Confirm to talk.",
+            "Use the reminder on selection and the name at the destination");
+        check(Next(upstairs)?.Label == "Talk to Quistis again" && Next(upstairs)?.Script == 38 &&
+            Next(upstairs)?.InteractionActor == 4 && upstairs.Targets[1].Label == "Quistis",
+            "Repeat the same Quistis interaction without renaming her in People");
+        var lastBoarding = new FieldTarget(400,"Train boarding",CueKind.Exit,pos,6);
+        var lastPlatform = Room(924,285,Exit(923),lastBoarding,Person("Quistis",38));
+        check(Next(lastPlatform)==null,"Do not infer tickets from the location alone");
+        lastPlatform.TrainStep=206;
+        check(Next(lastPlatform)==lastBoarding,"Use the active boarding line after Zone");
+        lastPlatform.Targets.Remove(lastBoarding);
+        check(Next(lastPlatform)==null,"Never replace a missing boarding line with Quistis");
+        var passengerCar=Room(265,290,Person("Zell",25),Person("Selphie",46),
+            new FieldTarget(500,"Train corridor",CueKind.Exit,pos,6));
+        check(Next(passengerCar)==null,"Do not guess whether Zell is ready");
+        passengerCar.PassengerProgress=50;
+        check(Next(passengerCar)?.Label=="Train corridor","Visit the corridor before Zell offers the choice");
+        check(Next(Room(263,290,new FieldTarget(500,"Passenger car",CueKind.Exit,pos,6)))?.Label=="Passenger car",
+            "Return from the corridor");
+        passengerCar.PassengerProgress=100;
+        check(Next(passengerCar)?.Label=="Zell","Zell now offers Leave him alone");
+        passengerCar.Targets.RemoveAt(0);
+        check(Next(passengerCar)==null,"Do not send the player back into the corridor when Zell disappears");
+        foreach (var (from,to) in new[] {
+            (268,269),(270,272),(272,355),(355,356),(356,274),(274,275),(275,357),
+            (354,381),(381,384),(384,355),(387,393),(393,390),(390,357),(357,358) })
+        {
+            var door=Exit(to);
+            var room=Room(from,290,Exit(999),door);
+            check(Next(room)==door,$"Laguna second dream {from} leads to {to}");
+        }
+        var lastStairs = new FieldTarget(500,"Ladder down",CueKind.Exit,pos,6);
+        var battleLine = new FieldTarget(501,StoryNavigation.SceneCrossing(269,73,290),CueKind.Exit,pos,6)
+            {StoryOnly=true,Script=73};
+        var slope=Room(269,290,lastStairs,battleLine,Exit(271));
+        slope.TrainStep=500;
+        check(Next(slope)==battleLine,"Approach the encounters before choosing a ladder");
+        slope.TrainStep=510;
+        check(Next(slope)==lastStairs && Next(Room(271,290,lastStairs))==lastStairs,"Both excavation ladders");
+        var cliff=new FieldTarget(500,"Cliff path",CueKind.Exit,pos,6);
+        check(Next(Room(358,290,Exit(357),cliff))==cliff,"Cliff event instead of the return exit");
+        foreach (var (field,script,bit) in new[] {(354,38,1),(355,21,2)})
+        {
+            var oldKey=new FieldTarget(501,StoryNavigation.SceneCrossing(field,script,290),CueKind.Exit,pos,6)
+                { StoryOnly=true, Script=script };
+            var room=Room(field,290,Exit(field==354?381:356),oldKey);
+            room.Excavation=0;
+            check(GameNavigation.Browse(room,4).Last().Label=="Optional. Old key" &&
+                !GameNavigation.Browse(room,0).Contains(oldKey),"Old key is opt-in on "+field);
+            room.Excavation=bit;
+            check(Next(room)?.Kind==CueKind.Exit && !Next(room).StoryOnly,"Retire the key on "+field);
+        }
+        FieldTarget Part(int id,string label) => new(id,label,CueKind.Object,pos,28);
+        string[] Options(FieldSnapshot room) => GameNavigation.Browse(room,4).Skip(1).Select(t=>t.Label).ToArray();
+        var levers=Room(381,290,Exit(384),Part(104,"Middle hatch lever"),Part(103,"Left hatch lever"),
+            Part(105,"Right hatch lever"));
+        levers.Excavation=levers.LeftHatch=levers.RightHatch=0;
+        check(Options(levers).SequenceEqual(new[]{"Optional. Middle hatch lever"}),"Center hatch first");
+        levers.Excavation=4;
+        levers.LeftHatch=8;
+        check(Options(levers).SequenceEqual(new[]{"Optional. Right hatch lever"}),"Remove the armed left lever");
+        levers.RightHatch=16;
+        check(Options(levers).Length==0,"Remove the opened right hatch");
+        var west=Room(381,290,Exit(354),Part(103,"Left hatch lever"));
+        west.Excavation=4;
+        west.LeftHatch=west.RightHatch=0;
+        check(GameNavigation.Browse(west,4).First().Destination==354 &&
+            Options(west).SequenceEqual(new[]{"Optional. Left hatch lever"}),"Return on the reachable side of the open hatch");
+        var cave=Room(355,290,new FieldTarget(300,"Rocky slope",CueKind.Exit,pos,6){Destination=356},
+            new FieldTarget(301,"Lower tunnel",CueKind.Exit,pos,6){Destination=272},
+            new FieldTarget(302,"Ramp",CueKind.Exit,pos,6){Destination=384});
+        cave.LeftHatch=cave.RightHatch=0;
+        cave.Excavation=2;
+        check(Options(cave).SequenceEqual(new[]{"Optional. Ramp"}),"Hatch detour before opening the middle");
+        cave.Excavation=6;
+        check(Options(cave).SequenceEqual(new[]{"Optional. Lower tunnel","Optional. Ramp"}),
+            "Guide both active sides when the center opens");
+        cave.Excavation=7;
+        cave.LeftHatch=cave.RightHatch=8;
+        check(Next(cave)?.Destination==356,"Completed optional loop leaves the main exit");
+        var dual=Room(356,290,new FieldTarget(301,"Lit tunnel",CueKind.Exit,pos,6){Destination=274},
+            new FieldTarget(302,"Lit tunnel",CueKind.Exit,new MeshLocation(new FieldPoint(240,0,0),1),6){Destination=274},
+            new FieldTarget(300,"Upper tunnel",CueKind.Exit,pos,6){Destination=387});
+        dual.Excavation=7;
+        check(StoryNavigation.Targets(dual,302).First().Id==302 &&
+            Options(dual).SequenceEqual(new[]{"Optional. Upper tunnel"}),"Keep the selected tunnel stable alongside the switches");
+        dual.Excavation=215;
+        check(Next(dual)?.Destination==274,"Completed switches and boulder remove the detour");
+        var switches=Room(387,290,Exit(393),Part(400,"Detonator"));
+        foreach (var (flags,label) in new[]{(0,"Optional. Red switch"),(64,"Optional. Red switch"),
+            (16,"Optional. Blue switch"),(80,(string)null)})
+        {
+            switches.Excavation=flags;
+            check(Options(switches).SingleOrDefault()==label,"Respect the actual switch choices "+flags);
+        }
+        var rock=Room(390,290,Exit(357),Part(103,"Boulder"));
+        rock.Excavation=0;
+        check(Options(rock).Single()=="Optional. Boulder","Optional boulder alongside exit");
+        check(NavigationSpeech.Arrival(rock,GameNavigation.Browse(rock,4).Last())=="Reached Boulder.",
+            "The optional prefix belongs to navigation, not the arrival message");
+        rock.Excavation=128;
+        check(Options(rock).Length==0,"Completed boulder disappears");
+        check(Next(Room(390,290,Exit(357)))?.Destination==357,"Missing flags keep main path");
+        check(Next(Room(268,315,Exit(269)))==null,"Do not reuse Laguna's route after waking up");
+
         foreach (var (field,stage,dest) in new[] {
             (263,205,264), (818,22,819), (819,22,817), (819,216,817), (817,216,820),
             (817,217,820), (820,217,821), (820,218,821), (757,222,759), (759,222,741),

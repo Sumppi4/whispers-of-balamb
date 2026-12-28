@@ -17,6 +17,8 @@ internal static class StoryNavigation
         (264, 115, 205) => "Approach Zell",
         (717, 170, 224) => "Approach the piano",
         (926, 108, 270) => "Stairs to the outdoor TV",
+        (269, 73, 290) => "Excavation site",
+        (354, 38, 290) or (355, 21, 290) => "Old key",
         (330, 69, 81) => "Scout behind the cars",
         (139, 112, 16 or 17 or 19) => "Continue along the hallway",
         (159, 81, >= 16 and <= 30) => "Meet Quistis at the gate",
@@ -43,6 +45,9 @@ internal static class StoryNavigation
             if (entrance != null) result.Add(entrance);
             return result;
         }
+
+        if (story == 290 && IsExcavation(field))
+            return ExcavationTargets(frame, preferred);
 
         if (TimberStep(frame, preferred, out FieldTarget stepToTimber))
         {
@@ -131,9 +136,7 @@ internal static class StoryNavigation
     // An inactive trigger must not fall back to the route we just came in.
     private static bool TimberStep(FieldSnapshot frame, int preferred, out FieldTarget step)
     {
-        FieldTarget Through(int destination) => frame.Targets.FindAll(t =>
-            t.Kind == CueKind.Exit && t.Destination == destination).MinBy(t =>
-                t.Id == preferred ? -1 : frame.Player.Position.Distance(t.Location.Position));
+        FieldTarget Through(int destination) => Door(frame, destination, preferred);
         FieldTarget Trigger(int script) => frame.Targets.Find(t => t.StoryOnly &&
             t.Script == script && SceneCrossing(frame.Id, script, frame.StoryProgress) == t.Label);
         FieldTarget Find(string name) => frame.Targets.Find(t => t.Label == name);
@@ -217,12 +220,13 @@ internal static class StoryNavigation
             // The upstairs residence has a scripted connection to the
             // alley, but it cannot take the party there before the broadcast.
             // Use only the forward exit that's actually present in each room.
-            case (899 or 900, 270): step = Through(916); break;
-            case (901, 270): step = Through(900); break;
-            case (916, 270): step = Through(917); break;
-            case (917 or 919, 270): step = Through(918); break;
-            case (918 or 908 or 910, 270): step = Through(920); break;
-            case (904 or 907, 270): step = Through(908); break;
+            case (899 or 900, 270 or 285): step = Through(916); break;
+            case (901, 270 or 285): step = Through(900); break;
+            case (916, 270 or 285): step = Through(917); break;
+            case (917 or 919, 270 or 285): step = Through(918); break;
+            case (910, 270):
+            case (918 or 908, 270 or 285): step = Through(920); break;
+            case (904 or 907, 270 or 285): step = Through(908); break;
             case (911, 270): step = Through(910); break;
             case (909 or 924, 270): step = Through(923); break;
             case (920 or 923, 270): step = Through(921); break;
@@ -242,6 +246,79 @@ internal static class StoryNavigation
             case (898, 270): step = Through(926); break;
             case (926, 270): step = Trigger(108); break;
             case (927, 280): step = Through(913); break;
+            case (913, 280): step = Through(914); break;
+            // The broadcast, refuge, party selection and tickets all use 285.
+            // The two residences are different. Going to 909 bypasses the
+            // upstairs conversation and leaves the platform trigger disabled.
+            case (927, 285): step = Through(926); break;
+            case (926, 285): step = Through(898); break;
+            case (898, 285): step = Through(897); break;
+            case (897, 285): step = Through(912); break;
+            case (912, 285): step = Through(922); break;
+            case (922, 285): step = Through(921); break;
+            case (911, 285):
+                step = frame.TrainStep switch
+                {
+                    198 when frame.ResidenceTalk == 1 => Find("Quistis")?.ForStory("Talk to Quistis again"),
+                    198 => Find("Quistis"),
+                    >= 200 => Through(910),
+                    _ => null
+                };
+                break;
+            case (910, 285):
+                // The first approach to the door starts party selection.
+                step = frame.TrainStep switch
+                {
+                    198 => Through(911),
+                    >= 200 => Through(920),
+                    _ => null
+                };
+                break;
+            case (920, 285):
+                step = frame.TrainStep switch
+                {
+                    >= 184 and < 202 => Through(910),
+                    >= 202 => Through(921),
+                    _ => null
+                };
+                break;
+            case (921, 285):
+                step = frame.TrainStep switch
+                {
+                    >= 184 and < 204 => Through(920),
+                    206 => Through(923),
+                    _ => null
+                };
+                break;
+            case (923, 285):
+                step = frame.TrainStep switch
+                {
+                    >= 184 and < 206 => Through(921),
+                    206 => Through(924),
+                    _ => null
+                };
+                break;
+            case (924, 285):
+                step = frame.TrainStep switch
+                {
+                    >= 184 and < 206 => Through(923),
+                    206 => Find("Train boarding"),
+                    _ => null
+                };
+                break;
+            case (909, 285): step = Through(923); break;
+            // Zell only offers the departure choice after corridor script
+            // 31 runs. The passenger car can otherwise look identical.
+            case (265, 290):
+                step = frame.PassengerProgress switch
+                {
+                    >= 0 and < 100 => Find("Train corridor") ?? Through(263),
+                    >= 100 => Find("Zell"),
+                    _ => null
+                };
+                break;
+            case (263, 290): step = Find("Passenger car") ?? Through(265); break;
+            case (264, 290): step = Through(263); break;
             case (930, 255):
                 step = WalkUp("Rinoa", 15, "Approach Rinoa") ?? Find("Next train car");
                 break;
@@ -251,6 +328,113 @@ internal static class StoryNavigation
             default: step = null; return false;
         }
         return true;
+    }
+
+    private static FieldTarget Door(FieldSnapshot frame, int destination, int preferred) =>
+        frame.Targets.Where(t => t.Kind == CueKind.Exit && t.Destination == destination)
+            .MinBy(t => t.Id == preferred ? -1 : frame.Player.Position.Distance(t.Location.Position));
+
+    internal static bool IsExcavation(int field) => field is
+        268 or 269 or 270 or 271 or 272 or 274 or 275 or 354 or 355 or 356 or 357 or 358 or
+        381 or 384 or 387 or 390 or 393;
+
+    // Both the passenger car and Laguna's excavation use 290. The primary
+    // path always leads out. Detours are offered separately, using only
+    // reachable targets in the current room. Choices stay with the player.
+    private static List<FieldTarget> ExcavationTargets(FieldSnapshot frame, int preferred)
+    {
+        var result = new List<FieldTarget>();
+        FieldTarget Exit(int destination) => Door(frame, destination, preferred);
+        FieldTarget Find(string label) => frame.Targets.Find(t => t.Label == label);
+        void Offer(FieldTarget target, string option = null)
+        {
+            if (target == null || result.Exists(t => t.Id == target.Id)) return;
+            result.Add(option == null ? target : target.ForStory("Optional. " + option));
+        }
+
+        int flags = frame.Excavation;
+        bool middleOpen = flags >= 0 && (flags & 4) != 0;
+        bool leftSide = middleOpen && ((flags & 1) == 0 ||
+            frame.LeftHatch >= 0 && (frame.LeftHatch & 24) == 0);
+        bool rightSide = flags >= 0 && (!middleOpen ||
+            frame.RightHatch >= 0 && (frame.RightHatch & 24) == 0);
+        switch (frame.Id)
+        {
+            case 268: Offer(Exit(269)); break;
+            case 269:
+                // The soldiers intercept either branch before the ladders.
+                if (frame.TrainStep == 500)
+                {
+                    Offer(frame.Targets.Find(t => t.StoryOnly && t.Script == 73) ?? Find("Ladder down"));
+                    break;
+                }
+                Offer(Find("Ladder down") ?? Exit(271));
+                if (flags >= 0 && ((flags & 1) == 0 || leftSide))
+                    Offer(Exit(271), "Upper path");
+                break;
+            case 270:
+                Offer(Exit(272));
+                if (leftSide) Offer(Find("Ladder up"), "Ladder up");
+                break;
+            case 271:
+                Offer(middleOpen ? Exit(269) : Find("Ladder down"));
+                if (leftSide) Offer(Find("Ladder down"), "Ladder down");
+                break;
+            case 272:
+                Offer(Exit(355));
+                if (leftSide) Offer(Exit(270), "Lower path");
+                break;
+            case 354:
+                Offer(middleOpen ? Find("Ladder up") : Exit(381));
+                if ((flags & 1) == 0) Offer(Find("Old key"), "Old key");
+                if (leftSide) Offer(Exit(381), "Hatch room");
+                break;
+            case 381:
+                // Once the middle hatch opens, the two sides no longer
+                // connect. Take the reachable side back to the main path.
+                Offer(Exit(384) ?? Exit(354));
+                if (flags < 0) break;
+                if (!middleOpen) Offer(Find("Middle hatch lever"), "Middle hatch lever");
+                else
+                {
+                    if (frame.LeftHatch >= 0 && (frame.LeftHatch & 24) == 0)
+                        Offer(Find("Left hatch lever"), "Left hatch lever");
+                    if (frame.RightHatch >= 0 && (frame.RightHatch & 24) == 0)
+                        Offer(Find("Right hatch lever"), "Right hatch lever");
+                }
+                break;
+            case 384:
+                Offer(Exit(355));
+                if (rightSide) Offer(Exit(381), "Hatch room");
+                break;
+            case 355:
+                Offer(Exit(356));
+                if ((flags & 2) == 0) Offer(Find("Old key"), "Old key");
+                if (leftSide) Offer(Exit(272), "Lower tunnel");
+                if (rightSide) Offer(Exit(384), "Ramp");
+                break;
+            case 356:
+                Offer(Exit(274) ?? Exit(387));
+                if (flags >= 0 && (flags & 208) != 208) Offer(Exit(387), "Upper tunnel");
+                break;
+            case 274: Offer(Exit(275)); break;
+            case 275: Offer(Exit(357)); break;
+            case 387:
+                Offer(Exit(393));
+                // Both switches share one interaction. A choice can return
+                // the player here, in either order, after a cutscene.
+                if ((flags & 16) == 0) Offer(Find("Detonator"), "Red switch");
+                else if ((flags & 64) == 0) Offer(Find("Detonator"), "Blue switch");
+                break;
+            case 393: Offer(Exit(390)); break;
+            case 390:
+                Offer(Exit(357));
+                if ((flags & 128) == 0) Offer(Find("Boulder"), "Boulder");
+                break;
+            case 357: Offer(Exit(358)); break;
+            case 358: Offer(Find("Cliff path") ?? Exit(273)); break;
+        }
+        return result;
     }
 
     private static string WorldGoal(int story) => story switch
@@ -316,7 +500,7 @@ internal static class StoryNavigation
             95 => 323, 100 or 105 => 307, 110 => 309, 122 or 125 => 340,
             216 => 817, 217 => 820, 218 => 821, 220 => 757, 222 => 736,
             223 or 226 => 717, 224 => 719, 235 => 895, 245 => 893,
-            285 => 924, 320 => 679, 321 => 702, 322 => 691, 323 => 685, 324 => 679, 328 => 677,
+            320 => 679, 321 => 702, 322 => 691, 323 => 685, 324 => 679, 328 => 677,
             330 => 712, 333 => 713, 348 => 753, 350 => 761, 353 => 726, 354 => 724,
             356 => 722, 357 => 726, 358 => 761, 359 => 716, 360 => 743, 361 => 728,
             362 => 739, 363 => 729, 364 => 723, 365 => 726, 366 => 761, 367 => 751,

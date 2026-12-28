@@ -1,5 +1,10 @@
 {
   "speech": {
+    "Optional": "Facultatif",
+    "Old key": "Vieille clé",
+    "Talk to Quistis again": "Parlez de nouveau à Quistis",
+    "Red switch": "Interrupteur rouge",
+    "Blue switch": "Interrupteur bleu",
     "Double pulse, both guards moving away": "Double bip, les deux gardes s’éloignent",
     "Approach Rinoa": "Approchez-vous de Linoa",
     "Hold L1 or LB to look left": "Maintenez L1 ou LB pour regarder à gauche",

@@ -1,5 +1,10 @@
 {
   "speech": {
+    "Optional": "任意",
+    "Old key": "古い鍵",
+    "Talk to Quistis again": "キスティスにもう一度話しかける",
+    "Red switch": "赤いスイッチ",
+    "Blue switch": "青いスイッチ",
     "Double pulse, both guards moving away": "音が2回鳴ると、衛兵が2人とも遠ざかっています",
     "Approach Rinoa": "リノアに近づく",
     "Hold L1 or LB to look left": "L1かLBを押し続けて左を見る",

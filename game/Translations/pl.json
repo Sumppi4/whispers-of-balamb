@@ -1,5 +1,10 @@
 {
   "speech": {
+    "Optional": "Opcjonalne",
+    "Old key": "Stary klucz",
+    "Talk to Quistis again": "Porozmawiaj ponownie z Quistis",
+    "Red switch": "Czerwony przełącznik",
+    "Blue switch": "Niebieski przełącznik",
     "Double pulse, both guards moving away": "Podwójny sygnał, obaj strażnicy się oddalają",
     "Approach Rinoa": "Podejdź do Rinoi",
     "Hold L1 or LB to look left": "Przytrzymaj L1 lub LB, aby spojrzeć w lewo",

@@ -8,7 +8,20 @@ namespace Ff8.Accessibility.Navigation;
 internal sealed class FieldTarget
 {
     internal readonly int Id;
-    internal readonly string Label;
+    internal string Label { get; private set; }
+    internal string ArrivalLabel { get; private set; }
+
+    // Keep the same walk, interaction and beacon identity when Story explains
+    // an optional detour. Other categories still use the original target.
+    internal FieldTarget ForStory(string label)
+    {
+        var copy = (FieldTarget)MemberwiseClone();
+        copy.ArrivalLabel = Label;
+        copy.Label = label;
+        copy.StoryOnly = true;
+        return copy;
+    }
+
     internal readonly CueKind Kind;
     internal readonly MeshLocation Location;
     internal readonly double InteractionDistance;
@@ -59,6 +72,9 @@ internal sealed class FieldSnapshot
     internal int StoryProgress = -1;
     internal int TrainStep = -1;
     internal bool TrainCrossed;
+    internal int ResidenceTalk = -1;
+    internal int PassengerProgress = -1;
+    internal int Excavation = -1, LeftHatch = -1, RightHatch = -1;
     internal int DormitoryCostume = -1;
     internal bool CidGiftReceived;
     internal bool? TicketBought, ContactMet;
@@ -432,18 +448,27 @@ internal sealed partial class FieldReader
             playerDirection != actors[playerOffset + ActorDirectionOffset])
             return false;
 
+        bool excavation = stage == 290 && StoryNavigation.IsExcavation(field);
         int end = Array.IndexOf(inf, (byte)0, 0, 9);
         frame = new FieldSnapshot
         {
             Id = field,
             Camera = view,
+            Excavation = excavation && memory.Byte(LagunaExcavationFlags - 1, out byte puzzles) ? puzzles : -1,
+            LeftHatch = excavation && memory.Byte(LagunaExcavationFlags, out byte left) ? left : -1,
+            RightHatch = excavation && memory.Byte(PandoraRightDoorFlags, out byte right) ? right : -1,
             DormitoryCostume = costume,
             HiddenRunner = hiddenRunner,
             // Station script 68 sells the ticket.
             TicketBought = field == 127 && stage == 205 && memory.Byte(StoryProgress + (661 - 256), out byte ticket)
                 ? (ticket & 32) != 0 : null,
             ContactMet = field == 919 && stage == 235 ? StationContact(count) : null,
-            TrainStep = field is >= 892 and <= 895 or 912 && memory.Word(FieldSequenceProgress, out ushort trainStep)
+            PassengerProgress = field == 265 && stage == 290 &&
+                memory.Word(StoryProgress + (592 - 256), out ushort passenger) ? passenger : -1,
+            ResidenceTalk = field == 911 && stage == 285 &&
+                memory.Byte(StoryProgress + (1024 - 256), out byte upstairs) ? upstairs : -1,
+            TrainStep = (field is >= 892 and <= 895 or 912 || stage == 285 || stage == 290 && field == 269) &&
+                memory.Word(FieldSequenceProgress, out ushort trainStep)
                 ? trainStep : -1,
             TrainCrossed = field is 902 or 903 && CrossedEscortLine(field),
             JuliaStep = field == 738 && stage == 228 && memory.Byte(StoryProgress + (1025 - 256), out byte julia)
@@ -2574,6 +2599,10 @@ internal sealed partial class FieldReader
             // Approach the intended crossing from the western side of each line.
             FieldPoint[] waypoints = (field, entity) switch
             {
+                // Returning from Zell before visiting the corridor, pass
+                // below Quistis before turning toward the end of the car.
+                (265, 110) when stage == 290 && player.Position.X < 30 && player.Position.Y < -300 =>
+                    new[] { new FieldPoint(70, -360, 0) },
                 (717, 178) when nextField == 736 => HotelBarTurn(player.Position),
                 (125, 93) => BalambHotelStreetWaypoints(player.Position, obstacles, towardHarbor: true),
                 (303, 52) when player.Position.X >= 1180 && player.Position.Y >= -360 =>
@@ -3585,6 +3614,7 @@ internal sealed partial class FieldReader
         (911, 910) => "Downstairs",
         (912, 897) => "Back alley",
         (912, 922) => "Pub entrance",
+        (913, 914) => "TV studio",
         (916, 899) => "Town gate",
         (916, 900) => "Timber Hotel",
         (916, 917) or (918, 917) => "Railway bridge",
