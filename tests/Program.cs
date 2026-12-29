@@ -14,6 +14,7 @@ StoryChecks.Run(Check);
 CeremonyChecks.Run(Check);
 TimberChecks.Run(Check);
 DelingChecks.Run(Check);
+GardenTombChecks.Run(Check);
 WorldChecks.Run(Check);
 LanguageChecks.Run(Check);
 BattlePartyChecks.Run(Check);

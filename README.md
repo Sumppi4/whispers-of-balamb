@@ -1,12 +1,12 @@
 # Whispers of Balamb
 
-Version 0.1.241 Beta adds screen reader support to **Final Fantasy VIII Remastered** on Windows and Linux through Steam Proton. Use the [Steam edition](https://store.steampowered.com/app/1026680/) in English, French, German, Italian or Spanish, build 8131267.
+Version 0.1.242 Beta adds screen reader support to **Final Fantasy VIII Remastered** on Windows and Linux through Steam Proton. Use the [Steam edition](https://store.steampowered.com/app/1026680/) in English, French, German, Italian or Spanish, build 8131267.
 
-[Download the Windows installer ZIP](https://github.com/buu420/whispers-of-balamb/releases/download/v0.1.241/WhispersOfBalamb-v0.1.241-beta-windows.zip) · [All downloads and checksums](https://github.com/buu420/whispers-of-balamb/releases/tag/v0.1.241) · [Report an issue](https://github.com/buu420/whispers-of-balamb/issues)
+[Download the Windows installer ZIP](https://github.com/buu420/whispers-of-balamb/releases/download/v0.1.242/WhispersOfBalamb-v0.1.242-beta-windows.zip) · [All downloads and checksums](https://github.com/buu420/whispers-of-balamb/releases/tag/v0.1.242) · [Report an issue](https://github.com/buu420/whispers-of-balamb/issues)
 
 ## Choose one installation method
 
-On Linux, follow the [Proton and Linda setup instructions](https://github.com/buu420/whispers-of-balamb/blob/v0.1.241/LINUX.md#install).
+On Linux, follow the [Proton and Linda setup instructions](https://github.com/buu420/whispers-of-balamb/blob/v0.1.242/LINUX.md#install).
 
 On Windows, close the game and its launcher. The game needs the [Windows x86 .NET 9 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/9.0) and the launcher needs .NET Framework 4.8. Choose **x86** even on a 64-bit PC. No separate installation of Reloaded II, Prism or narration is necessary.
 
@@ -28,10 +28,10 @@ Install through Accessibility Mod Manager for Linux 2.0.20 or newer. It selects 
 
 1. Start the game once from Steam and quit, so Proton creates its prefix. Close Steam if the manager asks.
 2. Set up Linda's services in the game's prefix once: `linda --setup-wine --wine-prefix "<Steam library>/steamapps/compatdata/1026680/pfx"`.
-3. In Steam, add Linda's variables in front of `%command%` in the game's launch options (see [Linux support](https://github.com/buu420/whispers-of-balamb/blob/v0.1.241/LINUX.md)). The manager keeps them when it adds its own launch text.
+3. In Steam, add Linda's variables in front of `%command%` in the game's launch options (see [Linux support](https://github.com/buu420/whispers-of-balamb/blob/v0.1.242/LINUX.md)). The manager keeps them when it adds its own launch text.
 4. In the manager, enable the buu420 catalog and Beta releases, find **Whispers of Balamb (Beta)** and choose Install. Start Linda, then the game from Steam.
 
-The manager removes the mod and its launch text when you uninstall. The original launcher is never changed. Requirements and what has been tested are in [Linux support](https://github.com/buu420/whispers-of-balamb/blob/v0.1.241/LINUX.md).
+The manager removes the mod and its launch text when you uninstall. The original launcher is never changed. Requirements and what has been tested are in [Linux support](https://github.com/buu420/whispers-of-balamb/blob/v0.1.242/LINUX.md).
 
 Setup checks the original game and launcher and stops on conflicting files. If another mod owns dinput8.dll, keep a backup and resolve the conflict first. The Japanese executable and the non-remastered PC edition are unsupported.
 
@@ -65,11 +65,15 @@ While holding **L2** or **LT**, browse with the D-pad and move manually with the
 
 From **All targets**, press **Home** or hold **LT / L2** and tap **D-pad Left** once for **Story**. Browse current story interactions and the next reachable exit toward them. Select again after crossing an exit. All categories include reachable destinations across the current room, even when the camera has scrolled past them. The Exits sound plays as you approach a crossing and once when you arrive. Prism also reads the area name when it is available. Change its volume in **Game Options > Accessibility**. Story may be empty when no route is confirmed.
 
+In **Galbadia Garden**, follow Story through the turnstile to the reception room. Talk to Zell first, then check Story for the remaining conversations. After the last one, follow the prompt toward the door. In the hall where exits disappear, choose **Continue down the hall** to trigger the next scene. On the way back, follow Story through the gate to Quistis.
+
 In **Deling City**, go to **Places** from All targets with **Home** twice or **LT / L2 + D-pad Left** twice. Use **Page Down** or **LT / L2 + D-pad Down** to hear the **Junk shop** first, then the **Item shop**. Each choice names the next exit. The shops share a street and have separate doors.
 
 Choose **Delete** or **LT / L2 + A / Cross** for the beacon. For auto-walk, use **Shift + Delete** or **LT / L2 + X / Square**. Places remembers your destination in the city. Movement stops at each crossing. Start guidance or auto-walk again in the next area to continue. Walking into the shop opens its menu.
 
-For the **Tomb of the Unknown King**, follow Story to a party member at the station, then to the mansion guard. After he gives you the map, Story leads out of town. In the tomb, inspect the sword at the first junction and remember the student ID. When the inscription appears, Story prioritizes the return trip. After loading a save, both directions are available on the world map because the game does not record whether you read the sword. At the guard, choose **Ready to answer** and follow the game's digit prompts.
+In the **Tomb of the Unknown King**, you can also use **Places**. From All targets, press **Home** twice or hold **LT / L2** and press **D-pad Left** twice. Press **Page Down** or **D-pad Down** with the trigger held to select **Brothers**. Each step names your current goal and the next passage. Start the beacon or auto-walk again after each crossing, even when corridors look the same. If you take a different turn, the next step adjusts. Press Confirm at the water lever and gear wheel. At the statue and central platform, walk forward when you are ready to fight. After both fights, Brothers leaves the list.
+
+For the student ID, follow Story to a party member at the station, then to the mansion guard. After he gives you the map, Story leads out of town. In the tomb, inspect the sword at the first junction and remember the student ID. When the inscription appears, Story prioritizes the return trip. After loading a save, both directions are available on the world map because the game does not record whether you read the sword. At the guard, choose **Ready to answer** and follow the game's digit prompts.
 
 On the **world map**, choose **Regions** to find a type of terrain in a named area. From **All targets**, press **Home** twice or hold **LT / L2** and tap **D-pad Left** twice. Use **Page Up / Page Down** or the held trigger and **D-pad Up / Down** to browse the nearest reachable pairs first. You might hear “Forest, Balamb – Alcauld Plains” or “Beach, Balamb – Rinaul Coast.”
 

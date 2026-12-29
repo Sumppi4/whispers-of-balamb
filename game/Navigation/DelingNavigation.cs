@@ -30,9 +30,12 @@ internal static class DelingNavigation
     internal static bool InCity(FieldSnapshot frame) => Street(frame.Id) &&
         frame.StoryProgress is >= 350 and <= 353 or >= 392 and < 3900;
 
+    internal static bool HasPlaces(FieldSnapshot frame) => InCity(frame) || BrothersNavigation.Available(frame);
+
     internal static List<FieldTarget> Places(FieldSnapshot frame)
     {
         var list = new List<FieldTarget>();
+        if (BrothersNavigation.Step(frame) is FieldTarget next) list.Add(next);
         if (InCity(frame))
             foreach (var destination in Destinations.Keys)
                 if (Place(frame, destination) is FieldTarget t) list.Add(t);
@@ -41,6 +44,7 @@ internal static class DelingNavigation
 
     internal static FieldTarget Place(FieldSnapshot frame, string name, int preferred = -1)
     {
+        if (name == BrothersNavigation.Name) return BrothersNavigation.Step(frame);
         if (name == null || !InCity(frame) || !Destinations.TryGetValue(name, out int goal)) return null;
         if (name == Guard && frame.StoryProgress >= 353 || name == "Mansion gate" && frame.StoryProgress != 353)
             return null;

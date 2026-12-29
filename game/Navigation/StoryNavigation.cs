@@ -35,6 +35,7 @@ internal static class StoryNavigation
         var result = new List<FieldTarget>();
         int field = frame.Id, story = frame.StoryProgress;
         if (story < 0) return result;
+        if (GardenNavigation.TryStory(frame, result)) return result;
         if (DelingNavigation.TryStory(frame, preferred, result)) return result;
         if (field == -2)
         {

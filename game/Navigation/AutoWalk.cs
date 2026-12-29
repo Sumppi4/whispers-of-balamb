@@ -207,6 +207,22 @@ internal sealed class AutoWalk
         return direction;
     }
 
+    // The tomb's MAPJUMP script can update B486 several frames after
+    // the party has passed the diagonal doorway. A crossing is measured
+    // against the actual segment, never just the distance to a waypoint.
+    internal bool PassedPassage(FieldSnapshot frame, FieldTarget target) =>
+        crossingDirection != 0 && CrossedLine(frame, target, crossingStart);
+
+    internal static bool CrossedLine(FieldSnapshot frame, FieldTarget target, FieldPoint from)
+    {
+        if (frame.Id is < 783 or > 787 || frame.TombPassage < 0 || target.Kind != CueKind.Exit ||
+            target.Id is < 500 or > 503 || target.GateA is not FieldPoint a || target.GateB is not FieldPoint b)
+            return false;
+        FieldPoint to = frame.Player.Position;
+        return FieldPoint.Side(a, b, from) * FieldPoint.Side(a, b, to) < 0 &&
+            FieldPoint.Side(from, to, a) * FieldPoint.Side(from, to, b) <= 0;
+    }
+
     private int RouteStep(FieldSnapshot frame, FieldTarget target, IReadOnlyList<FieldPoint> route,
         double distance, long now)
     {
@@ -244,7 +260,7 @@ internal sealed class AutoWalk
         var toward = route[leg];
         double gap = player.PlanarDistance(toward);
         int retry = 0;
-        if (frame.Id is 741 or 742 || frame.Id is 241 or 242 or 243 && frame.StoryProgress == 145)
+        if (frame.Id is 679 or 685 or 686 or 691 or 702 or 741 or 742 or 784 or 785 or 786 || frame.Id is 241 or 242 or 243 && frame.StoryProgress == 145)
         {
             if (!lastStep.HasValue || player.PlanarDistance(lastStep.Value) > 12)
             {
@@ -276,7 +292,8 @@ internal sealed class AutoWalk
             }
             crossingStart = player;
             crossingLimit = Math.Min(1050, extra + 160);
-            crossingUntil = now + Math.Min(1800, 450 + (long)(extra * 1.5));
+            int timeout = frame.Id is >= 783 and <= 787 ? 1500 : 450;
+            crossingUntil = now + Math.Min(1800, timeout + (long)(extra * 1.5));
             crossingDirection = direction;
         }
         return lastDirection = direction;

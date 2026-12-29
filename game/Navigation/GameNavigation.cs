@@ -251,7 +251,7 @@ internal sealed class GameNavigation
         frame.SwordRead = menus?.SwordRead == true;
         if (group == PlacesGroup)
         {
-            if (!DelingNavigation.InCity(frame))
+            if (!DelingNavigation.HasPlaces(frame))
             {
                 ResetSelection();
                 selectedPlace = null;
@@ -278,11 +278,29 @@ internal sealed class GameNavigation
         if (selected is >= 500 and <= 503 && selectedPassage >= 0 &&
             frame.TombPassage >= 0 && frame.TombPassage != selectedPassage)
             ResetSelection();
+        // In Galbadia the destination beyond the one-way barrier first
+        // becomes reachable while crossing it. Continue the same Story
+        // walk, but do not start a walk when using the manual beacon.
+        if (frame.Id == 679 && group == StoryGroup && selected is 422 or 423 &&
+            selectedStory == frame.StoryProgress && (selected, selectedStory) is (422, 321) or (423, 324))
+        {
+            var next = StoryNavigation.Targets(frame).Find(t =>
+                selected == 422 ? t.Destination == 685 : t.Script == 27 && t.Label == "Quistis");
+            if (next != null)
+            {
+                Select(frame, next);
+                if (walking != null) walking = new AutoWalk(false);
+                if (guiding) Speak(frame.SpokenLabel(next) + ".");
+                steerDue = beaconDue = 0;
+            }
+        }
         if (frame.TrainCrossed && selected == 500 && selectedScript == (frame.Id == 902 ? 99 : 83))
             ResetSelection();
         if (group == StoryGroup && selected >= 0 && selectedStory != frame.StoryProgress)
         {
-            if (StoryNavigation.SameForestExit(frame, selectedStory, selected, selectedScript))
+            if (StoryNavigation.SameForestExit(frame, selectedStory, selected, selectedScript) ||
+                frame.Id == 685 && selectedStory == 323 && frame.StoryProgress == 324 &&
+                    frame.Targets.Exists(t => t.Id == selected && t.Destination == 679))
                 selectedStory = frame.StoryProgress;
             else ResetSelection();
         }
@@ -542,7 +560,7 @@ internal sealed class GameNavigation
         }
         if (action is NavigationAction.PreviousCategory or NavigationAction.NextCategory)
         {
-            group = NextGroup(group, action == NavigationAction.PreviousCategory, frame.Terrain != null, DelingNavigation.InCity(frame));
+            group = NextGroup(group, action == NavigationAction.PreviousCategory, frame.Terrain != null, DelingNavigation.HasPlaces(frame));
             selectedPlace = null;
             selected = -1;
             guiding = false;
@@ -764,6 +782,12 @@ internal sealed class GameNavigation
             return;
         }
 
+        if (walking?.PassedPassage(frame, target) == true)
+        {
+            ResetSelection();
+            return;
+        }
+
         if (follow?.Paused == true)
         {
             follow.Resume();
@@ -865,7 +889,13 @@ internal sealed class GameNavigation
         double remaining = Math.Max(0, distance - (target.StopAtInteractionRange ? 0 : target.InteractionDistance));
         // A predicted waypoint is never an arrival. For a moving actor
         // require the live facing/range check at the top of this method.
-        if (JuliaFinalStep(frame, target, distance) is FieldPoint towardChair)
+        if (frame.Id is 679 or 702 && target.Kind == CueKind.Person && target.CuePoint is FieldPoint person &&
+            !target.CanConfirm && distance <= 32)
+        {
+            route.Clear();
+            route.Add(person);
+        }
+        else if (JuliaFinalStep(frame, target, distance) is FieldPoint towardChair)
         {
             route.Clear();
             route.Add(towardChair);

@@ -81,7 +81,8 @@ internal sealed class FieldSnapshot
     internal bool CidGiftReceived;
     internal bool? TicketBought, ContactMet;
     internal int JuliaStep = -1;
-    internal int TombPassage = -1;
+    internal byte[] GardenTalk;
+    internal int TombPassage = -1, TombFlags = -1;
     internal bool SwordRead;
     // A hidden runner never enters Targets. Only an existing selection can
     // use this identity to pause between laps without steering or pinging.
@@ -437,6 +438,31 @@ internal sealed partial class FieldReader
             if (field == 243 && costume != 2)
                 targets.RemoveAll(t => t.Kind == CueKind.Exit && t.Script == 56);
         }
+        byte[] gardenTalk = null;
+        if (field == 702 && stage == 321)
+        {
+            var talks = new byte[4];
+            if (memory.Read(StoryProgress + (1027 - 256), talks, talks.Length))
+            {
+                gardenTalk = talks;
+                if (talks is [10, 10, 10, 10] &&
+                    memory.Byte(StoryProgress + (1033 - 256), out byte leaving) && leaving == 0)
+                    SceneFloor("Step toward the door", new FieldPoint(-156, 1199, 0));
+            }
+        }
+        // In gghall2 the game deliberately turns off both exits until
+        // Squall walks past Y=1291. No button or NPC starts this scene.
+        if (field == 686 && stage == 323 && stopped != 0 &&
+            memory.Byte(StoryProgress + (343 - 256), out byte garden) && (garden & 1) != 0 &&
+            memory.Byte(StoryProgress + (1027 - 256), out byte met) && met == 0)
+            SceneFloor("Continue down the hall", new FieldPoint(102, 1155, 353));
+
+        void SceneFloor(string label, FieldPoint spot)
+        {
+            if (currentMesh.TryLocate(spot, locks, reachable, out var tile, 32))
+                targets.Add(new FieldTarget(GardenNavigation.Floor, label, CueKind.Object, tile, 8));
+        }
+
         ReadInteraction(playerIndex, count, actorAddress, targets);
         bool bellInReach = field == BellTower && ReadBellInReach(actorAddress, count, player.Position, view, targets);
         int chicobosInView = CountVisibleChicobos(field, count, view);
@@ -476,7 +502,10 @@ internal sealed partial class FieldReader
                 ? trainStep : -1,
             TrainCrossed = field is 902 or 903 && CrossedEscortLine(field),
             // The same five backgrounds are reused throughout the tomb.
-            TombPassage = stage == 352 && field is >= 783 and <= 787 &&
+            GardenTalk = gardenTalk,
+            TombFlags = field is >= 783 and <= 792 &&
+                memory.Byte(StoryProgress + (491 - 256), out byte tomb) ? tomb : -1,
+            TombPassage = field is >= 783 and <= 787 &&
                 memory.Byte(StoryProgress + (486 - 256), out byte passage) ? passage : -1,
             JuliaStep = field == 738 && stage == 228 && memory.Byte(StoryProgress + (1025 - 256), out byte julia)
                 ? julia : -1,
@@ -1652,8 +1681,8 @@ internal sealed partial class FieldReader
             734 when IsLineActive(0) => ("Ladder", CueKind.Object, new FieldPoint(-371, 532, 0)),
             752 when player.Z < -900 && IsLineActive(0) => ("Escalator up", CueKind.Exit, new FieldPoint(-395, 608, -1008)),
             752 when player.Z > 300 && IsLineActive(1) => ("Escalator down", CueKind.Exit, new FieldPoint(429, -1669, 405)),
-            789 when IsLineActive(0) => ("Water lever", CueKind.Object, new FieldPoint(455, 108, 0)),
-            790 when IsLineActive(0) => ("Gear wheel", CueKind.Object, new FieldPoint(-256, -170, 0)),
+            789 when IsLineActive(0) => ("Water lever", CueKind.Object, new FieldPoint(456, 36, 0)),
+            790 when IsLineActive(0) => ("Gear wheel", CueKind.Object, new FieldPoint(-256, -194, 0)),
             911 when IsLineActive(0) => ("Upstairs window", CueKind.Object, new FieldPoint(-34, 395, 0)),
             919 when IsLineActive(1) => ("Pet Shop", CueKind.Object, new FieldPoint(-949, 1157, 5)),
             922 when IsLineActive(1) => ("Timber Shop", CueKind.Object, new FieldPoint(-917, -331, 0)),
@@ -1668,6 +1697,7 @@ internal sealed partial class FieldReader
                 320 => new FieldPoint(45, -41, 0),
                 396 or 397 => new FieldPoint(740, -480, 340),
                 665 => new FieldPoint(3379, -758, 379),
+                789 => new FieldPoint(455, 108, 0),
                 790 => new FieldPoint(-256, -129, 0),
                 919 => new FieldPoint(-915.5, 1197, 5),
                 _ => point
@@ -1783,12 +1813,43 @@ internal sealed partial class FieldReader
                 var (name, turnstile) = GardenTurnstiles[i];
                 double offset = player.Y < turnstile.Y ? -24 : 24;
                 var approach = new FieldPoint(turnstile.X, turnstile.Y + offset, turnstile.Z);
-                AddReachable(420 + i, name, CueKind.Object, approach, 18, turnstile);
+                if (i is 2 or 3 && memory.Word(StoryProgress, out ushort turnstileStory) &&
+                    (i, turnstileStory) is (2, 321) or (3, 324) &&
+                    currentMesh.TryLocate(approach, locks, reachable, out var lane))
+                {
+                    double y = i == 2 ? -265 : 255;
+                    var align = new FieldPoint(turnstile.X, y, 0);
+                    targets.Add(new FieldTarget(420 + i, name, CueKind.Object, lane, 18,
+                        waypoints: Math.Abs(player.X - turnstile.X) > 32 && Math.Abs(player.Y) > 165
+                            ? new[] { align } : null,
+                        gateA: new FieldPoint(turnstile.X - 4, turnstile.Y, 0),
+                        gateB: new FieldPoint(turnstile.X + 4, turnstile.Y, 0)) { CuePoint = turnstile });
+                }
+                else AddReachable(420 + i, name, CueKind.Object, approach, 18, turnstile);
             }
         }
 
-        if (field == 702)
-            AddActorApproach(6, 5, "Quistis", new FieldPoint(-204, 517, 0), new FieldPoint(-200, 576, 0));
+        if (field == 702 && memory.Word(StoryProgress, out ushort reception) && reception == 321)
+        {
+            // Leave room to turn towards the seated characters from the
+            // aisle. A chair can occupy the triangle at their actual feet.
+            AddActorApproach(6, 5, "Quistis", new FieldPoint(-204, 517, 0), new FieldPoint(-184, 604, 0));
+            AddActorApproach(5, 4, "Selphie", new FieldPoint(-754, 942, 0), new FieldPoint(-650, 952, 0));
+            AddActorApproach(5, 4, "Selphie", new FieldPoint(-551, 404, 0), new FieldPoint(-618, 488, 0));
+            AddActorApproach(3, 1, "Zell", new FieldPoint(197, 591, 0), new FieldPoint(176, 690, 0));
+            AddActorApproach(4, 3, "Rinoa", new FieldPoint(-187, 222, 0), new FieldPoint(-174, 319, 0));
+        }
+        if (field == 679 && memory.Word(StoryProgress, out ushort gateStage) && gateStage == 324)
+        {
+            int index = targets.FindIndex(t => t.Label == "Quistis" && t.Script == 27);
+            if (index >= 0)
+            {
+                var t = targets[index];
+                targets[index] = new FieldTarget(t.Id, t.Label, t.Kind, t.Location, t.InteractionDistance,
+                    waypoints: GardenNavigation.Turnstile(player, false))
+                    { Script = t.Script, ActorModel = t.ActorModel, CuePoint = t.Location.Position };
+            }
+        }
 
         if (field == 866 && memory.Word(StoryProgress, out ushort lockerStory) && lockerStory == 2538 &&
             !targets.Exists(target => target.Label == "Spacesuit cabinets"))
@@ -1855,10 +1916,12 @@ internal sealed partial class FieldReader
         if (field == 767 && memory.Word(StoryProgress, out ushort residenceStory) && residenceStory == 377)
             AddActorApproach(1, 7, "Edea", new FieldPoint(-10, -60, 0), new FieldPoint(-26, 159, 0));
 
+        // Stay on the near side of each automatic encounter. At the
+        // statue the centre floor ends at Y=247, just beyond the trigger.
         if (field == 788 && IsLineActive(0) && actorCount > 6 && ModelShown(6 * ActorSize))
-            AddReachable(425, "Statue", CueKind.Object, new FieldPoint(0, 250, 0), 12, ActorPosition(6 * ActorSize));
+            AddReachable(425, "Statue", CueKind.Object, new FieldPoint(0, 172, 0), 12, ActorPosition(6 * ActorSize));
         if (field == 791 && IsLineActive(0) && actorCount > 6 && ModelShown(6 * ActorSize))
-            AddReachable(425, "Central platform", CueKind.Object, new FieldPoint(0, -1135, 40), 12, ActorPosition(6 * ActorSize));
+            AddReachable(425, "Central platform", CueKind.Object, new FieldPoint(0, -1230, 40), 12, ActorPosition(6 * ActorSize));
 
         if (field == 805 && memory.Word(StoryProgress, out ushort controlRoomStory) && controlRoomStory == 434)
         {
@@ -1961,7 +2024,10 @@ internal sealed partial class FieldReader
 
             int id = 100 + index;
             targets.RemoveAll(target => target.Id == id);
-            targets.Add(new FieldTarget(id, name, kind, onMesh, 30));
+            targets.Add(field != 702 ? new FieldTarget(id, name, kind, onMesh, 30) :
+                new FieldTarget(id, name, kind, onMesh, 12, waypoints: index is 5 or 6
+                    ? GardenNavigation.ReceptionTurns(player, ActorPosition(4 * ActorSize), index == 5) : null)
+                    { Script = Word(actors, offset + 0x178), ActorModel = model, CuePoint = actor });
         }
 
         if (field == GalleryBalcony)
@@ -2126,6 +2192,8 @@ internal sealed partial class FieldReader
                 waypoints = DeepSeaReturnWaypoints(field, player.Position);
             else if (field is 165 or 167 && approach.Position.Z <= 600)
                 waypoints = GardenHallStairWaypoints(player.Position, throughHall: true);
+            else if (field is 679 or 685 or 691 && stage is >= 320 and <= 330)
+                waypoints = GardenNavigation.Turns(field, destination, player.Position);
             else if (field is 741 or 742)
                 waypoints = DelingNavigation.StreetTurns(field, destination, index, player.Position);
             else if ((field, destination) == (717, 736))
@@ -2595,6 +2663,8 @@ internal sealed partial class FieldReader
             // The character's collision radius leaves them in front of these wall-mounted objects.
             FieldPoint? stance = (field, entity) switch
             {
+                (784, 46) => new FieldPoint(499, 700, -8),
+                (784, 54) => new FieldPoint(-520, 700, -8),
                 (721, 59) => new FieldPoint(-656, -244, 0),
                 (725, 29) => new FieldPoint(-642, 215, 0),
                 (769, 200) => new FieldPoint(-84, -427, 0),
@@ -2624,6 +2694,7 @@ internal sealed partial class FieldReader
                 // below Quistis before turning toward the end of the car.
                 (265, 110) when stage == 290 && player.Position.X < 30 && player.Position.Y < -300 =>
                     new[] { new FieldPoint(70, -360, 0) },
+                (784, 38 or 46 or 54 or 62) => BrothersNavigation.Junction(entity, player.Position),
                 (742, 139 or 147) => DelingNavigation.ShopTurns(entity, player.Position),
                 (717, 178) when nextField == 736 => HotelBarTurn(player.Position),
                 (125, 93) => BalambHotelStreetWaypoints(player.Position, obstacles, towardHarbor: true),

@@ -1,5 +1,11 @@
 {
   "speech": {
+    "Walk forward to start the battle.": "前に進むと戦闘が始まります。",
+    "Step toward the door": "ドアの方へ進む",
+    "Continue down the hall": "廊下を先へ進む",
+    "Brothers": "ブラザーズ",
+    "Sacred": "セクレト",
+    "Central bridge": "中央の橋",
     "Places": "目的地",
     "Next exit": "次の出口",
     "Station square": "駅前広場",
