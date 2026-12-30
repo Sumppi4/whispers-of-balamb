@@ -15,6 +15,7 @@ internal static class StoryNavigation
     {
         (104, 81, 205) => "Board the Timber train",
         (264, 115, 205) => "Approach Zell",
+        (265, 118, 348) => "Join the group to start the train",
         (717, 170, 224) => "Approach the piano",
         (926, 108, 270) => "Stairs to the outdoor TV",
         (269, 73, 290) => "Excavation site",
@@ -446,7 +447,8 @@ internal static class StoryNavigation
         38 or 40 or 205 or 750 => "Balamb",
         290 => "Yaulny Canyon forest",
         315 => "Galbadia Garden",
-        345 or 348 => "Deling City",
+        345 => "Galbadia Garden Station",
+        348 => "Deling City",
         455 => "Missile Base",
         760 or 765 => "Trabia Garden",
         800 => "Galbadia Garden",

@@ -81,6 +81,24 @@ internal static class DelingNavigation
     // with a clear strip of pavement before turning into either doorway.
     internal static FieldPoint[] StreetTurns(int field, int dest, int index, FieldPoint p)
     {
+        if (field == 720 && dest == 752)
+        {
+            // glform1 has two islands before the outbound turnstile. The
+            // shortest line grazes the second island at (-84, 391) where
+            // Squall cannot get past it. Stay inside the left-hand aisle.
+            var first = new FieldPoint(-228, 2210, 0);
+            var lane = new FieldPoint(-213, 1440, 0);
+            var turn = new FieldPoint(-167, 545, 0);
+            var clear = new FieldPoint(-164, -93, 0);
+            var gate = new FieldPoint(-335, -735, 0);
+            if (p.Y > 2240 || p.Y > 2070 && p.X > -170)
+                return new[] { first, lane, turn, clear, gate };
+            if (p.Y > 1480 && p.X < 0) return new[] { lane, turn, clear, gate };
+            if (p.Y > 581 || p.Y > 345 && p.X > -120)
+                return new[] { turn, clear, gate };
+            if (p.Y > -57 && p.X < 0) return new[] { clear, gate };
+            if (p.Y > -700 || p.Y > -925 && p.X > -263) return new[] { gate };
+        }
         if (field == 741 && dest == 742 && index == 3)
         {
             if (p.Y > 2170) return new[] { new FieldPoint(-1440, 2130, 0), new FieldPoint(-1400, 1660, 0) };
@@ -140,6 +158,15 @@ internal static class DelingNavigation
             hops.TryGetValue(t.Destination, out int remaining) && remaining < current);
     }
 
+    // On the Deling train W592 advances at departure (102), after the
+    // corridor scene (104) and when the trip ends (106).
+    internal static bool TrainLine(int script, int progress) => script switch
+    {
+        118 => progress is >= 0 and < 102,
+        110 => progress is >= 102 and < 104,
+        _ => false
+    };
+
     internal static bool TryStory(FieldSnapshot frame, int preferred, List<FieldTarget> result)
     {
         int field = frame.Id, stage = frame.StoryProgress;
@@ -186,6 +213,24 @@ internal static class DelingNavigation
                 if (field == 783 && state == 6 && !frame.SwordRead)
                     Offer(Find("Passage back"), "Find the student ID");
             }
+            return true;
+        }
+        if (field == 708 && stage == 345)
+        {
+            Offer(Closest(frame, preferred, t => t.Kind == CueKind.Person && t.Script == 30 &&
+                t.ActorModel == 6), "Ticket to Deling City");
+            return true;
+        }
+        if (stage == 348 && field is 265 or 263 or 267)
+        {
+            int ride = frame.PassengerProgress;
+            if (field == 265)
+                Offer(frame.Targets.Find(t => t.Kind == CueKind.Exit && TrainLine(t.Script, ride) &&
+                    (t.Script == 110 || t.StoryOnly)));
+            // The corridor scene runs automatically. The same door now
+            // leads to car 267 instead of back to the starting car.
+            else if (field == 263 && ride == 104)
+                Offer(Closest(frame, preferred, t => t.Kind == CueKind.Exit && t.Script == 39));
             return true;
         }
         if (!Street(field)) return false;

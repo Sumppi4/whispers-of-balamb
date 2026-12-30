@@ -427,6 +427,12 @@ internal sealed class TextWindowReader
         return true;
     }
 
+    // glform1 director script 47 cycles the timetable in window 1 while
+    // Squall can move. Ticket prompts and staff dialogue use other windows.
+    internal static bool IsPlatformAnnouncement(int field, MenuOwner owner) =>
+        field == 720 && owner.Loop == FieldLoop && owner.Module == Windows + WindowSize &&
+        owner.State == 7 && owner.Update != 0;
+
     internal static bool IsDrawPointReceipt(MenuFocus focus) =>
         focus.Owner is { Module: Windows + 6 * WindowSize, Update: DrawPointText, State: 7 } &&
         (focus.Text.Contains(" stocked ", StringComparison.Ordinal) ||

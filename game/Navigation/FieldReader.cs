@@ -493,7 +493,7 @@ internal sealed partial class FieldReader
             TicketBought = field == 127 && stage == 205 && memory.Byte(StoryProgress + (661 - 256), out byte ticket)
                 ? (ticket & 32) != 0 : null,
             ContactMet = field == 919 && stage == 235 ? StationContact(count) : null,
-            PassengerProgress = field == 265 && stage == 290 &&
+            PassengerProgress = (field == 265 && stage == 290 || stage == 348 && field is 265 or 263 or 267) &&
                 memory.Word(StoryProgress + (592 - 256), out ushort passenger) ? passenger : -1,
             ResidenceTalk = field == 911 && stage == 285 &&
                 memory.Byte(StoryProgress + (1024 - 256), out byte upstairs) ? upstairs : -1,
@@ -2194,7 +2194,7 @@ internal sealed partial class FieldReader
                 waypoints = GardenHallStairWaypoints(player.Position, throughHall: true);
             else if (field is 679 or 685 or 691 && stage is >= 320 and <= 330)
                 waypoints = GardenNavigation.Turns(field, destination, player.Position);
-            else if (field is 741 or 742)
+            else if (field is 720 or 741 or 742)
                 waypoints = DelingNavigation.StreetTurns(field, destination, index, player.Position);
             else if ((field, destination) == (717, 736))
                 waypoints = HotelBarTurn(player.Position);
@@ -2366,6 +2366,11 @@ internal sealed partial class FieldReader
                 (!memory.Byte(StoryProgress + (643 - 256), out byte boarded) || (boarded & 2) != 0)) continue;
             if (field == 264 && entity == 115 && stage == 205 &&
                 (!memory.Word(StoryProgress + (592 - 256), out ushort train) || train >= 6)) continue;
+            // Both lines stay active on this train. Script 115 ignores
+            // the corridor until departure, and 122 then ignores the group.
+            if (field == 265 && stage == 348 && entity is 110 or 118 &&
+                (!memory.Word(StoryProgress + (592 - 256), out ushort ride) ||
+                 !DelingNavigation.TrainLine(entity, ride))) continue;
             string crossing = StoryNavigation.SceneCrossing(field, entity, stage);
             if (crossing != null) (label, kind) = (crossing, CueKind.Exit);
             if ((field, entity) is (188, 70 or 78 or 86) or (166, 70 or 78) or (700, 52) or (502, 42) or (499, 135) or

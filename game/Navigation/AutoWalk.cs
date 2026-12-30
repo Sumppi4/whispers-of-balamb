@@ -260,7 +260,9 @@ internal sealed class AutoWalk
         var toward = route[leg];
         double gap = player.PlanarDistance(toward);
         int retry = 0;
-        if (frame.Id is 679 or 685 or 686 or 691 or 702 or 741 or 742 or 784 or 785 or 786 || frame.Id is 241 or 242 or 243 && frame.StoryProgress == 145)
+        if (frame.Id is 679 or 685 or 686 or 691 or 702 or 741 or 742 or 784 or 785 or 786 ||
+            frame.Id == 720 && target.Destination == 752 ||
+            frame.Id is 241 or 242 or 243 && frame.StoryProgress == 145)
         {
             if (!lastStep.HasValue || player.PlanarDistance(lastStep.Value) > 12)
             {

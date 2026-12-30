@@ -1,5 +1,7 @@
 {
   "speech": {
+    "Ticket to Deling City": "デリングシティ行きの切符",
+    "Join the group to start the train": "仲間のところへ行くと列車が出発します",
     "Walk forward to start the battle.": "前に進むと戦闘が始まります。",
     "Step toward the door": "ドアの方へ進む",
     "Continue down the hall": "廊下を先へ進む",
@@ -1263,7 +1265,7 @@
     "Passageway toward the medical room": "医療室への通路",
     "Passageway toward the stairs": "階段への通路",
     "Passenger cabin": "乗客キャビン",
-    "Passenger car": "乗用車",
+    "Passenger car": "客車",
     "Path across the court": "コートを通る道",
     "Path across the salt flats": "塩原を横断する道",
     "Path along the coast": "海岸沿いの道",
@@ -1719,7 +1721,7 @@
     "Track hallway": "軌道の廊下",
     "Train boarding": "列車に乗る",
     "Train cab": "電車のタクシー",
-    "Train corridor": "列車走廊",
+    "Train corridor": "列車の通路",
     "Train door": "電車のドア",
     "Train keypad. One, Cancel. Two, Confirm. Three, Triple Triad. Four, Menu": "列車のキーボード 1 キャンセル 2 確認 3 トリプルトライアード 4 メニュー",
     "Train platform": "列車プラットフォーム",

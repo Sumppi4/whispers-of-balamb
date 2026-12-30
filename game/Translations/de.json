@@ -1,5 +1,7 @@
 {
   "speech": {
+    "Ticket to Deling City": "Fahrkarte nach Deling City",
+    "Join the group to start the train": "Geh zur Gruppe, damit der Zug abfährt",
     "Walk forward to start the battle.": "Geh vorwärts, um den Kampf zu beginnen.",
     "Step toward the door": "Geh zur Tür",
     "Continue down the hall": "Geh den Flur weiter entlang",
@@ -701,7 +703,7 @@
     "GFlevel": "GF-Level",
     "Galbadia": "Galbadia",
     "Galbadia Garden": "Galbadia-Garten",
-    "Galbadia Garden Station": "Gartenstation Galbadia",
+    "Galbadia Garden Station": "Galbadia-Garden-Bahnhof",
     "Galbadia Hotel": "Hotel Galbadia",
     "Galbadian Officer": "Galbadianer Offizier",
     "Galbadian Soldier": "Galbadian Soldaten",
@@ -1719,7 +1721,7 @@
     "Track hallway": "Gleisflur",
     "Train boarding": "Einstieg in den Zug",
     "Train cab": "Zugtaxi",
-    "Train corridor": "Zugkorridor",
+    "Train corridor": "Zuggang",
     "Train door": "Zugtür",
     "Train keypad. One, Cancel. Two, Confirm. Three, Triple Triad. Four, Menu": "Einer, Annullieren, zwei, Bestätigen, drei, Triple Triad, vier, Menü",
     "Train platform": "Bahnsteig",

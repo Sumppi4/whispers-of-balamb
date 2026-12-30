@@ -20,7 +20,7 @@ internal static class NavigationSpeech
         // These Story labels are instructions, not destination names.
         if (frame.Id is 686 or 702 && target.Id == GardenNavigation.Floor)
             return "Auto-walk. " + target.Label + ".";
-        if (target.StoryOnly && (target.ArrivalLabel != null || frame.Id is 104 or 264 or 717 or 919))
+        if (target.StoryOnly && (target.ArrivalLabel != null || frame.Id is 104 or 264 or 265 or 717 or 919))
             return "Auto-walk. " + target.Label + ".";
         string action = (frame.Id, frame.StoryProgress, target.Label) switch
         {

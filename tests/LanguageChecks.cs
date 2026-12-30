@@ -68,6 +68,11 @@ internal static class LanguageChecks
                 catalog.Translate("Read the student ID. Sword.") ==
                     table["speech"]["Read the student ID"] + ". " + table["speech"]["Sword"] + ".",
                 lang + " Deling City, numbered directions and the sword");
+            check(catalog.Translate("Ticket to Deling City. Station attendant.") ==
+                    table["speech"]["Ticket to Deling City"] + ". " + table["speech"]["Station attendant"] + "." &&
+                new[] { "Galbadia Garden Station", "Join the group to start the train", "Train corridor", "Passenger car" }
+                    .All(label => catalog.Translate(label) == table["speech"][label] && catalog.Translate(label) != label),
+                lang + " Galbadia Garden Station, ticket and passenger train directions");
             check(new[]{"Old key","Red switch","Blue switch","Middle hatch lever","Left hatch lever",
                     "Right hatch lever","Boulder"}.All(label =>
                     catalog.Translate("Optional. "+label+".")==table["speech"]["Optional"]+". "+table["speech"][label]+".") &&

@@ -448,7 +448,10 @@ internal sealed class MenuSpeech
         // The jump prompt and the keypad take control away from the player.
         bool movingOnRoof = trainControls && field is 902 or 903 or 930 or 931 or 932 && !menu &&
             focus is { Owner.State: 7 or 10 } && memory.Byte(FieldControlOff, out byte roofLock) && roofLock == 0;
-        CanBrowseNavigation = CanDescribeRoom || movingOnRoof ||
+        bool platformAnnouncement = fieldActive && !menu && focus is MenuFocus platform &&
+            TextWindowReader.IsPlatformAnnouncement(field, platform.Owner) &&
+            memory.Byte(FieldControlOff, out byte platformLock) && platformLock == 0;
+        CanBrowseNavigation = CanDescribeRoom || movingOnRoof || platformAnnouncement ||
             (loop == WorldMapLoop && !menu && (focus == null || station != null));
         if (combat && focus == battleFocus && battleFocus is MenuFocus displayed &&
             displayed.Text.StartsWith("Target. ", StringComparison.Ordinal) && battleNotice == null &&
@@ -522,7 +525,7 @@ internal sealed class MenuSpeech
                 message = announceFocus ? diagram + " " + message : diagram;
             }
             speech.ResetDeduplication();
-            if (speech.Speak(message, interrupt: announceFocus && !tradeReceipt && !trainPatrol.QueueSpeech))
+            if (speech.Speak(message, interrupt: announceFocus && !platformAnnouncement && !tradeReceipt && !trainPatrol.QueueSpeech))
             {
                 spoken = focus;
                 if (renderedMenu) spokenMenu = focus;
